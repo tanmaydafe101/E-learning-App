@@ -7,6 +7,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 
 import android.os.Handler;
+import com.example.e_learningapp.utils.SessionManager;
+import com.example.e_learningapp.models.User;
 
 public class SplashActivity extends AppCompatActivity {
 
@@ -15,14 +17,35 @@ public class SplashActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-        // Delay for 3 seconds then open Login Page
+        // Delay for 2 seconds then open appropriate page
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-                startActivity(intent);
+                SessionManager sessionManager = new SessionManager(SplashActivity.this);
+                if (sessionManager.isLoggedIn()) {
+                    User user = sessionManager.getUserDetails();
+                    
+                    // Fixed: Added null checking for user to prevent NullPointerException
+                    if (user != null) {
+                        Intent intent;
+                        if ("Teacher".equals(user.getRole())) {
+                            intent = new Intent(SplashActivity.this, TeacherDashboardActivity.class);
+                        } else {
+                            intent = new Intent(SplashActivity.this, StudentDashboardActivity.class);
+                        }
+                        startActivity(intent);
+                    } else {
+                        // User session exists but data is corrupted/missing. Log out and go to role selection.
+                        sessionManager.logoutUser();
+                        Intent intent = new Intent(SplashActivity.this, RoleSelectionActivity.class);
+                        startActivity(intent);
+                    }
+                } else {
+                    Intent intent = new Intent(SplashActivity.this, RoleSelectionActivity.class);
+                    startActivity(intent);
+                }
                 finish();
             }
-        }, 3000);
+        }, 2000);
     }
 }
